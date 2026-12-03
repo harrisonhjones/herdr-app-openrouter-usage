@@ -1,0 +1,34 @@
+{
+  "_comment": "Status bar row with the OpenRouter chip beside your existing status mod. Replace 'workspace-status' with your current status bar mod. For a standalone full-width bar, use a single block with content { \"mod\": \"openrouter-usage\" } instead.",
+  "id": "status",
+  "type": "row",
+  "size": {
+    "px": 28
+  },
+  "resizable": false,
+  "children": [
+    {
+      "id": "status-main",
+      "type": "block",
+      "content": {
+        "mod": "workspace-status"
+      },
+      "size": {
+        "weight": 1
+      }
+    },
+    {
+      "id": "status-openrouter",
+      "type": "block",
+      "content": {
+        "mod": "openrouter-usage",
+        "props": {
+          "chip": true
+        }
+      },
+      "size": {
+        "px": 360
+      }
+    }
+  ]
+}

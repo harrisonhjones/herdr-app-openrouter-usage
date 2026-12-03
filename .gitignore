@@ -1,0 +1,9 @@
+# herdr-app generated type files — rewritten on every start, not ours to track
+mods/openrouter-usage/gpui-kit.d.ts
+mods/openrouter-usage/jsconfig.json
+
+# Local key material, if you ever keep a config file beside the mod
+mods/openrouter-usage/config.json
+
+# Dependencies
+node_modules/
