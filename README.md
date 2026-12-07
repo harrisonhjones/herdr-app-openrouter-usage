@@ -54,7 +54,7 @@ A [herdr-app](https://herdr.dev/) mod that shows one [OpenRouter](https://openro
     {
       "id": "status-openrouter",
       "type": "block",
-      "content": { "mod": "openrouter-usage", "props": { "chip": true } },
+      "content": { "mod": "openrouter-usage", "props": { "chip": true, "hint": true } },
       "size": { "px": 360 }
     }
   ]
@@ -65,7 +65,7 @@ For a standalone full-width status bar, use one block with `content: { "mod": "o
 
 The `360` px block fits all four status-bar segments plus the command hint; shrink it if you only enable a couple.
 
-The OpenRouter block renders the command hint after the chip so it stays at the right edge of the status bar.
+`chip` renders just the chip. Add `"hint": true` to also show the command-palette hint at the right edge (leave it off on all but one block if you stack several chips).
 
 3. Switch to your layout (or let the live reload pick it up):
 

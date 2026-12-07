@@ -14,7 +14,6 @@ import {
   run,
   window,
   keys,
-  appHome,
   shared,
   setShared,
   openOverlay,
@@ -22,7 +21,6 @@ import {
   props,
   checking,
 } from 'herdr';
-import * as fs from 'fs/promises';
 
 const API = 'https://openrouter.ai/api/v1';
 const SHARED_KEY = 'openrouter.usage';
@@ -35,14 +33,6 @@ const SHOW_KEY_USAGE_KEY = 'openrouter.showKeyUsage';
 const SHOW_KEY_SPEND_KEY = 'openrouter.showSpend';
 const SHOW_CREDIT_USAGE_KEY = 'openrouter.showCreditUsage';
 const SHOW_CREDIT_SPEND_KEY = 'openrouter.showCreditSpend';
-const LEGACY_CFG_KEYS = [
-  'openrouter-usage.managementKey',
-  'openrouter-usage.keyRef',
-  'openrouter-usage.keyHash',
-  'openrouter-usage.keyName',
-  'openrouter-usage.keyLabel',
-  'openrouter-usage.apiKey',
-];
 const REFRESH_MS = 5 * 60 * 1000; // 5 minutes
 const WARN_AT = 70;
 const DANGER_AT = 90;
@@ -62,70 +52,6 @@ function hasConfig() {
 function toggleOn(key, defaultOn = false) {
   const value = shared(key);
   return value == null ? defaultOn : Boolean(value);
-}
-
-// Move config written by older versions into shared state. Older builds
-// kept it in localStorage, which is scoped per mod *and props* — each
-// popup opened a fresh partition, so the bar never saw it. Those stores
-// live under data/openrouter-usage/store-*.json; import the first one
-// that has a complete config.
-async function removeLegacyStores() {
-  try {
-    const dir = `${appHome()}/data/openrouter-usage`;
-    const files = await fs.readdir(dir);
-    for (const name of files) {
-      if (name.startsWith('store-') && name.endsWith('.json')) {
-        await fs.unlink(`${dir}/${name}`).catch(() => {});
-      }
-    }
-  } catch {
-    /* no legacy dir */
-  }
-}
-
-async function migrateLegacyConfig() {
-  if (!shared(CFG_SHARED_KEY)) {
-    const local = {
-      managementKey: localStorage.getItem(LEGACY_CFG_KEYS[0]) ?? '',
-      keyRef: localStorage.getItem(LEGACY_CFG_KEYS[1]) ?? '',
-      keyHash: localStorage.getItem(LEGACY_CFG_KEYS[2]) ?? '',
-      keyName: localStorage.getItem(LEGACY_CFG_KEYS[3]) ?? '',
-      keyLabel: localStorage.getItem(LEGACY_CFG_KEYS[4]) ?? '',
-    };
-    if (local.managementKey && local.keyHash) setShared(CFG_SHARED_KEY, local);
-  }
-
-  if (!shared(CFG_SHARED_KEY)) {
-    try {
-      const dir = `${appHome()}/data/openrouter-usage`;
-      const files = await fs.readdir(dir);
-      for (const name of files) {
-        if (!name.startsWith('store-') || !name.endsWith('.json')) continue;
-        try {
-          const saved = JSON.parse(await fs.readFile(`${dir}/${name}`, 'utf8'));
-          const legacy = {
-            managementKey: saved[LEGACY_CFG_KEYS[0]] ?? '',
-            keyRef: saved[LEGACY_CFG_KEYS[1]] ?? '',
-            keyHash: saved[LEGACY_CFG_KEYS[2]] ?? '',
-            keyName: saved[LEGACY_CFG_KEYS[3]] ?? '',
-            keyLabel: saved[LEGACY_CFG_KEYS[4]] ?? '',
-          };
-          if (legacy.managementKey && legacy.keyHash) {
-            setShared(CFG_SHARED_KEY, legacy);
-            break;
-          }
-        } catch {
-          /* skip unreadable store */
-        }
-      }
-    } catch {
-      /* no legacy dir */
-    }
-  }
-
-  await removeLegacyStores();
-  for (const key of LEGACY_CFG_KEYS) localStorage.removeItem(key);
-  localStorage.flush();
 }
 
 // Accept a bare key name, a 64-char hash, or a dashboard URL containing
@@ -312,25 +238,11 @@ export default class OpenRouterUsage extends View {
       this.refInput.on('submit', (_e, ctx) => this.save(ctx));
       if (this.mode === 'setup') this.mgmtInput.focus();
       else this.handle.focus();
-      cx.spawn(async (ctx) => {
-        await migrateLegacyConfig();
-        const migrated = readConfig();
-        this.mode = migrated.managementKey && migrated.keyHash ? 'view' : 'setup';
-        this.mgmtInput.set_value(migrated.managementKey ?? '');
-        this.refInput.set_value(migrated.keyRef || migrated.keyName || '');
-        if (this.mode === 'setup') this.mgmtInput.focus();
-        else this.handle.focus();
-        ctx.notify();
-      });
       return;
     }
 
-    cx.spawn(async (ctx) => {
-      await migrateLegacyConfig();
-      const cached = shared(SHARED_KEY);
-      if (hasConfig() && (!cached || Date.now() - cached.fetchedAt > REFRESH_MS)) fetchUsage();
-      ctx.notify();
-    });
+    const cached = shared(SHARED_KEY);
+    if (hasConfig() && (!cached || Date.now() - cached.fetchedAt > REFRESH_MS)) fetchUsage();
     cx.timer.every(REFRESH_MS, () => {
       if (hasConfig()) fetchUsage();
     });
@@ -379,9 +291,6 @@ export default class OpenRouterUsage extends View {
 
   clear(cx) {
     setShared(CFG_SHARED_KEY, null);
-    removeLegacyStores();
-    for (const key of LEGACY_CFG_KEYS) localStorage.removeItem(key);
-    localStorage.flush();
     setShared(SHARED_KEY, null);
     setShared(SHARED_CREDITS_KEY, null);
     setShared(SHARED_CREDITS_ERR_KEY, null);
@@ -417,6 +326,14 @@ export default class OpenRouterUsage extends View {
     const parts = b && b.keys.endsWith('--') ? [...b.keys.slice(0, -2).split('-'), '-'] : b?.keys.split('-');
     const key = parts && parts.map((p) => mod[p.toLowerCase()] ?? p.toUpperCase()).join('');
     return key ? `${key} commands` : 'commands';
+  }
+
+  renderHint(t) {
+    return div()
+      .id('palette')
+      .text_color(t.dim)
+      .on_click(() => run('app.palette'))
+      .child(this.hint());
   }
 
   renderChip(t) {
@@ -523,7 +440,8 @@ export default class OpenRouterUsage extends View {
   renderBar(t) {
     const chip = this.renderChip(t);
 
-    // Embedded mode: the layout puts the chip beside another status-bar mod.
+    // Embedded mode (props.chip): just the chip, to sit beside other status-bar mods.
+    // Add props.hint to also show the command-palette hint at the right edge.
     if (props()?.chip) {
       return h_flex()
         .size_full()
@@ -537,14 +455,7 @@ export default class OpenRouterUsage extends View {
         .text_size(11.8)
         .text_color(t.muted)
         .child(chip)
-        .child(div().flex_1())
-        .child(
-          div()
-            .id('palette')
-            .text_color(t.dim)
-            .on_click(() => run('app.palette'))
-            .child(this.hint()),
-        );
+        .when(Boolean(props()?.hint), (el) => el.child(div().flex_1()).child(this.renderHint(t)));
     }
 
     // Standalone mode: a full status bar with the machine/branch/agent summary plus the chip.
@@ -580,13 +491,7 @@ export default class OpenRouterUsage extends View {
       )
       .child(div().flex_1())
       .child(chip)
-      .child(
-        div()
-          .id('palette')
-          .text_color(t.dim)
-          .on_click(() => run('app.palette'))
-          .child(this.hint()),
-      );
+      .child(this.renderHint(t));
   }
 
   renderSetup(t, overlay) {

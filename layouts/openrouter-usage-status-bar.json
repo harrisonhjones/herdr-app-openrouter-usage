@@ -23,7 +23,8 @@
       "content": {
         "mod": "openrouter-usage",
         "props": {
-          "chip": true
+          "chip": true,
+          "hint": true
         }
       },
       "size": {
