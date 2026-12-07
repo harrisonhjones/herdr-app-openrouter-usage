@@ -36,7 +36,7 @@ A [herdr-app](https://herdr.dev/) mod that shows one [OpenRouter](https://openro
 
 1. Copy or link `mods/openrouter-usage/` into your herdr-app home (`~/.config/herdr-app/mods/` on Linux/macOS, `%USERPROFILE%\.config\herdr-app\mods\` on Windows).
 
-2. Add the chip to your personal layout's status bar. A drop-in row that keeps your existing status mod (e.g. `workspace-status`) is in `layouts/openrouter-usage-status-bar.json`:
+2. Add the chip to your personal layout's status bar. A drop-in row that keeps your existing status mod is in `layouts/openrouter-usage-status-bar.json`:
 
 ```json
 {
@@ -48,7 +48,7 @@ A [herdr-app](https://herdr.dev/) mod that shows one [OpenRouter](https://openro
     {
       "id": "status-main",
       "type": "block",
-      "content": { "mod": "workspace-status" },
+      "content": { "mod": "your-status-mod" },
       "size": { "weight": 1 }
     },
     {
