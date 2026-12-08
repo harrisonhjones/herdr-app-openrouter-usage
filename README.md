@@ -36,7 +36,7 @@ A [herdr-app](https://herdr.dev/) mod that shows one [OpenRouter](https://openro
 
 1. Copy or link `mods/openrouter-usage/` into your herdr-app home (`~/.config/herdr-app/mods/` on Linux/macOS, `%USERPROFILE%\.config\herdr-app\mods\` on Windows).
 
-2. Add the chip to your personal layout's status bar. A drop-in row that keeps your existing status mod (e.g. `workspace-status`) is in `layouts/openrouter-usage-status-bar.json`:
+2. Add the chip to your personal layout's status bar. A drop-in row that keeps your existing status mod is in `layouts/openrouter-usage-status-bar.json`:
 
 ```json
 {
@@ -48,13 +48,13 @@ A [herdr-app](https://herdr.dev/) mod that shows one [OpenRouter](https://openro
     {
       "id": "status-main",
       "type": "block",
-      "content": { "mod": "workspace-status" },
+      "content": { "mod": "your-status-mod" },
       "size": { "weight": 1 }
     },
     {
       "id": "status-openrouter",
       "type": "block",
-      "content": { "mod": "openrouter-usage", "props": { "chip": true } },
+      "content": { "mod": "openrouter-usage", "props": { "chip": true, "hint": true } },
       "size": { "px": 360 }
     }
   ]
@@ -65,7 +65,7 @@ For a standalone full-width status bar, use one block with `content: { "mod": "o
 
 The `360` px block fits all four status-bar segments plus the command hint; shrink it if you only enable a couple.
 
-The OpenRouter block renders the command hint after the chip so it stays at the right edge of the status bar.
+`chip` renders just the chip. Add `"hint": true` to also show the command-palette hint at the right edge (leave it off on all but one block if you stack several chips).
 
 3. Switch to your layout (or let the live reload pick it up):
 
